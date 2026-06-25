@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trạm Tự Hào - Khám Phá Toàn Diện Bản Thân</title>
+    <!-- Thư viện tạo hiệu ứng pháo hoa giấy lấp lánh -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #F4F9F4;
+            --text-dark: #3A473E;
+            --primary-green: #68BB93;
+            --primary-hover: #529E7A;
+            --accent-orange: #FF9F43;
+            --card-bg: #FFFFFF;
+            --border-color: #D1E7DD;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 820px;
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(104, 187, 147, 0.15);
+            border: 4px solid var(--border-color);
+            padding: 35px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        /* Thanh tiến trình dễ thương */
+        .progress-box {
+            display: flex;
+            justify-content: space-between;
+            background: #E8F5E9;
+            padding: 10px 18px;
+            border-radius: 50px;
+            margin-bottom: 25px;
+        }
+
+        .step-label {
+            font-size: 15px;
+            font-weight: bold;
+            color: #94A89C;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .step-label.active {
+            color: var(--primary-green);
+        }
+
+        /* Tiêu đề rõ nét */
+        h2 {
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            color: #2C3E35;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: #5F7466;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        /* Danh sách ô tích (Checkbox) chia 2 cột cho gọn gàng */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        @media (min-width: 650px) {
+            .options-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .option-item {
+            background: #FAFAFA;
+            border: 2px solid #E2EAE5;
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-item:hover {
+            border-color: var(--primary-green);
+            background: #F4FAF7;
+            transform: translateY(-2px);
+        }
+
+        .option-item.selected {
+            border-color: var(--primary-green);
+            background: #EAF7F1;
+        }
+
+        /* Ô tích tròn nổi bật */
+        .checkbox-round {
+            width: 24px;
+            height: 24px;
+            border: 3px solid #BDC7C1;
+            border-radius: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            background: white;
+        }
+
+        .option-item.selected .checkbox-round {
+            background-color: var(--primary-green);
+            border-color: var(--primary-green);
+        }
+
+        .checkbox-round::after {
+            content: "✦";
+            color: white;
+            font-size: 12px;
+            display: none;
+        }
+
+        .option-item.selected .checkbox-round::after {
+            display: block;
+        }
+
+        .option-text {
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        /* Nút điều hướng */
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .btn {
+            padding: 12px 28px;
+            font-size: 17px;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-next {
+            background-color: var(--primary-green);
+            color: white;
+            box-shadow: 0 4px 10px rgba(104, 187, 147, 0.3);
+            margin-left: auto;
+        }
+
+        .btn-next:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-back {
+            background-color: transparent;
+            color: #728479;
+            border: 2px solid #CBD5CE;
+        }
+
+        .btn-back:hover {
+            background-color: #EAEFEA;
+        }
+
+        /* Trang kết quả nhận xét của Gemini AI */
+        .result-view {
+            display: none;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .ai-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px dashed #D1E7DD;
+        }
+
+        .ai-logo {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #5D9CEC, #AC92EC);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 22px;
+        }
+
+        .ai-title {
+            font-size: 19px;
+            font-weight: bold;
+            color: #2C3E35;
+        }
+
+        .ai-bubble {
+            background: #FAFDFB;
+            border: 2px solid #C3E6CB;
+            border-radius: 18px;
+            padding: 22px;
+            font-size: 16px;
+            line-height: 1.7;
+            color: #384D41;
+            margin-bottom: 25px;
+        }
+
+        .ai-bubble ul {
+            margin-left: 20px;
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+
+        .ai-bubble li {
+            margin-bottom: 6px;
+        }
+
+        .medal-box {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .medal {
+            background: #FFF4E5;
+            border: 2px solid var(--accent-orange);
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-weight: bold;
+            color: #C76A00;
+            font-size: 14px;
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Tiến trình 4 trang -->
+        <div class="progress-box" id="progress-container">
+            <div class="step-label active" id="step-0">⭐ Trang 1</div>
+            <div class="step-label" id="step-1">⭐ Trang 2</div>
+            <div class="step-label" id="step-2">⭐ Trang 3</div>
+            <div class="step-label" id="step-3">⭐ Trang 4</div>
+        </div>
+
+        <!-- Khung nội dung câu hỏi -->
+        <div id="content-view">
+            <h2 id="view-title">Tiêu đề</h2>
+            <p class="subtitle" id="view-subtitle">Gợi ý...</p>
+            
+            <div class="options-grid" id="options-list">
+                <!-- Nội dung 32 câu tích chọn sẽ tự động render -->
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-back" id="btn-back" onclick="navigatePage(-1)" style="display: none;">Quay lại</button>
+                <button class="btn btn-next" id="btn-next" onclick="navigatePage(1)">Tiếp theo</button>
+            </div>
+        </div>
+
+        <!-- Trang kết quả chúc mừng từ Gemini AI -->
+        <div class="result-view" id="result-view">
+            <div class="ai-card-header">
+                <div class="ai-logo">✦</div>
+                <div>
+                    <div class="ai-title">Bản giải mã giá trị từ bạn đồng hành Gemini AI</div>
+                    <div style="font-size: 14px; color: #6C7A72;">Đã hoàn thành thử thách khám phá toàn diện bản thân!</div>
+                </div>
+            </div>
+            <div class="ai-bubble" id="ai-output">
+                <!-- Lời nhận xét khích lệ hiển thị tại đây -->
+            </div>
+            <div style="text-align: center;">
+                <button class="btn btn-next" onclick="restartGame()" style="margin: 0 auto;">Chơi lại</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Khởi tạo hệ thống âm thanh Web Audio API (không cần file ngoài)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(500, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'success') {
+                const now = audioCtx.currentTime;
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.setValueAtTime(659.25, now + 0.1);
+                osc.frequency.setValueAtTime(783.99, now + 0.2);
+                osc.frequency.setValueAtTime(1046.50, now + 0.3);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.start();
+                osc.stop(now + 0.5);
+            }
+        }
+
+        // Khai triển 32 câu gợi ý bao quát mọi loại hình trí thông minh và thế giới nội tâm
+        const toanDienData = [
+            {
+                title: "Trang 1: Việc học, Tư duy & Hành động",
+                subtitle: "Hãy tích chọn những điều con cảm thấy giống với khả năng hoặc hành động của mình nhất:",
+                options: [
+                    "Con đã hiểu được một bài toán khó hoặc học tốt hơn một môn con từng sợ.",
+                    "Con có tài lẻ về nghệ thuật hoặc thể chất (vẽ, thể thao, đàn, hát, nấu ăn).",
+                    "Con biết tự dọn phòng, tự chuẩn bị sách vở gọn gàng mà không cần ai nhắc.",
+                    "Con có nhiều ý tưởng sáng tạo, thích thiết kế sơ đồ tư duy hay trang trí tập vở.",
+                    "Con có khả năng tập trung rất cao khi ngồi làm một việc mà mình yêu thích.",
+                    "Con thích tự tìm tòi, đọc sách hoặc xem video để hiểu sâu về một chủ đề mới.",
+                    "Con học tốt bằng cách nhìn hình ảnh, sơ đồ hoặc có trí nhớ tốt về không gian.",
+                    "Con giải quyết các vấn đề logic tốt hoặc thích những trò chơi cân não, chiến thuật."
+                ]
+            },
+            {
+                title: "Trang 2: Bạn bè, Kết nối & Sự công nhận",
+                subtitle: "Mối quan hệ xã hội và sự tương tác của con với mọi người xung quanh thế nào?",
+                options: [
+                    "Con được các bạn trong lớp quý mến, thích rủ đi ăn căng-tin hoặc đi chơi cùng.",
+                    "Con được bạn bè tin tưởng, tìm đến kể chuyện hoặc tâm sự lúc có chuyện buồn.",
+                    "Con từng nhận lời phê khen ngợi của thầy cô hoặc lời động viên từ gia đình.",
+                    "Mỗi khi thảo luận nhóm, ý kiến của con luôn được các bạn lắng nghe, trân trọng.",
+                    "Con từng khéo léo giúp hai người đang giận nhau làm hòa (giỏi hòa giải).",
+                    "Con nhận biết được cảm xúc của người khác rất nhanh qua ánh mắt hay nét mặt.",
+                    "Con nói chuyện lưu loát, dễ thuyết phục hoặc kể chuyện rất có duyên.",
+                    "Con thích làm việc độc lập, làm một mình giúp con đạt hiệu quả cao nhất."
+                ]
+            },
+            {
+                title: "Trang 3: Tính cách, Phẩm chất & Tâm hồn",
+                subtitle: "Những vẻ đẹp ẩn sâu bên trong chính là chiếc khiên bảo vệ giá trị cho con:",
+                options: [
+                    "Con luôn sẵn sàng cho bạn mượn đồ dùng hoặc chỉ bài tận tình khi bạn cần.",
+                    "Con biết lắng nghe, không cười chê khi người khác gặp lỗi sai hoặc khó khăn.",
+                    "Khi gặp một việc khó hoặc bài tập dài, con luôn kiên trì làm chứ không bỏ cuộc.",
+                    "Con luôn đi học đúng giờ, làm bài đầy đủ và giữ đúng lời hứa với mọi người.",
+                    "Con rất yêu động vật, thích chăm sóc cây cối hoặc có ý thức bảo vệ môi trường.",
+                    "Con hay suy nghĩ sâu sắc về cuộc sống, thích tìm hiểu ý nghĩa của mọi việc xung quanh.",
+                    "Con dễ xúc động, biết đồng cảm và chia sẻ với những hoàn cảnh khó khăn hơn mình.",
+                    "Con là người công bằng, luôn bênh vực lẽ phải và bảo vệ những bạn bị yếu thế."
+                ]
+            },
+            {
+                title: "Trang 4: Phong cách, Thể chất & Giác quan",
+                subtitle: "Năng lượng cơ thể, gu thẩm mỹ và phong cách sống riêng của con:",
+                options: [
+                    "Con thích mặc quần áo sạch sẽ, giữ đầu tóc gọn gàng, thơm tho khi đi học.",
+                    "Con có cơ thể khỏe mạnh, dẻo dai, chạy nhanh hoặc có sức bền tốt.",
+                    "Con thích tự tay sắp xếp góc học tập ngăn nắp, trang trí theo gu của riêng mình.",
+                    "Con sở hữu một nụ cười ấm áp, dễ mến, mang năng lượng tích cực cho mọi người.",
+                    "Con khéo tay, thích làm đồ thủ công (DIY), lắp ráp mô hình hoặc thêu thùa, may vá.",
+                    "Con nhạy cảm với âm thanh, có khả năng cảm thụ âm nhạc hoặc ghi nhớ giai điệu tốt.",
+                    "Con thích có những món đồ dùng học tập độc lạ, thể hiện cá tính riêng.",
+                    "Con có khả năng giữ bình tĩnh rất tốt mỗi khi gặp tình huống bất ngờ hoặc áp lực."
+                ]
+            }
+        ];
+
+        let pageIndex = 0;
+        let selections = { 0: [], 1: [], 2: [], 3: [] };
+
+        function renderCurrentPage() {
+            for (let i = 0; i < 4; i++) {
+                const step = document.getElementById(`step-${i}`);
+                if (i <= pageIndex) {
+                    step.classList.add('active');
+                } else {
+                    step.classList.remove('active');
+                }
+            }
+
+            const pageData = toanDienData[pageIndex];
+            document.getElementById('view-title').innerText = pageData.title;
+            document.getElementById('view-subtitle').innerText = pageData.subtitle;
+
+            const listContainer = document.getElementById('options-list');
+            listContainer.innerHTML = '';
+
+            pageData.options.forEach((text, idx) => {
+                const isChecked = selections[pageIndex].includes(idx);
+                const item = document.createElement('div');
+                item.className = `option-item ${isChecked ? 'selected' : ''}`;
+                item.onclick = () => {
+                    playSound('click');
+                    toggleItemSelection(idx);
+                };
+
+                item.innerHTML = `
+                    <div class="checkbox-round"></div>
+                    <div class="option-text">${text}</div>
+                `;
+                listContainer.appendChild(item);
+            });
+
+            document.getElementById('btn-back').style.display = pageIndex === 0 ? 'none' : 'block';
+            document.getElementById('btn-next').innerText = pageIndex === 3 ? "Xem Nhận Xét Thầy Cô AI" : "Tiếp theo";
+        }
+
+        function toggleItemSelection(idx) {
+            const currentList = selections[pageIndex];
+            if (currentList.includes(idx)) {
+                selections[pageIndex] = currentList.filter(i => i !== idx);
+            } else {
+                selections[pageIndex].push(idx);
+            }
+            renderCurrentPage();
+        }
+
+        function navigatePage(direction) {
+            pageIndex += direction;
+            if (pageIndex >= 0 && pageIndex <= 3) {
+                renderCurrentPage();
+            } else if (pageIndex > 3) {
+                displayResult();
+            }
+        }
+
+        function displayResult() {
+            document.getElementById('progress-container').style.display = 'none';
+            document.getElementById('content-view').style.display = 'none';
+            document.getElementById('result-view').style.display = 'block';
+
+            playSound('success');
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            setTimeout(() => confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } }), 200);
+            setTimeout(() => confetti({ particleCount: 80, spread: 80, origin: { y: 0.5 } }), 400);
+
+            let score = 0;
+            for (let p in selections) { score += selections[p].length; }
+
+            const outBox = document.getElementById('ai-output');
+
+            if (score === 0) {
+                outBox.innerHTML = `
+                    <p>Chào con! Bạn Gemini nhận thấy con chưa tích chọn ngôi sao nào cho mình cả. Đừng lo lắng nhé! Thế giới nội tâm của con vô cùng phong phú và có thể con cần thêm một chút thời gian tĩnh lặng để nhận ra.</p>
+                    <p style="margin-top: 12px;">Con hãy bấm nút <strong>"Chơi lại"</strong>, đọc thật chậm và tìm kiếm những điều thầm lặng nhất giống con nhé. Bạn Gemini tin con luôn có giá trị riêng!</p>
+                `;
+                return;
+            }
+
+            let responseHTML = `<p>✨ <strong>Thật tuyệt vời!</strong> Thầy cô Gemini AI đã giải mã danh sách con chọn và nhận thấy con đang sở hữu một hệ sinh thái giá trí gồm <strong>${score} hạt mầm tự hào</strong>!</p>`;
+            responseHTML += `<p style="margin-top: 10px; font-weight: bold; color: var(--primary-green);">Phân tích hào quang cá nhân của con:</p><ul>`;
+
+            if (selections[0].length > 0) {
+                responseHTML += `<li>📚 <strong>Trí tuệ & Hành động:</strong> Con có tư duy sâu sắc, năng lực tập trung hoặc óc sáng tạo tốt. Việc con tự lập và thích khám phá kiến thức cho thấy con có một bộ não rất nhạy bén.</li>`;
+            }
+            if (selections[1].length > 0) {
+                responseHTML += `<li>🤝 <strong>Kết nối & Thấu cảm:</strong> Con biết lắng nghe, nhận biết được cảm xúc của người khác hoặc có năng lực làm việc độc lập thông minh. Con là điểm tựa bình yên cho bạn bè.</li>`;
+            }
+            if (selections[2].length > 0) {
+                responseHTML += `<li>🛡️ <strong>Tâm hồn & Phẩm chất:</strong> Con sở hữu lòng trắc ẩn lớn, sự kiên trì và tình yêu đối với thiên nhiên, cuộc sống. Sự tử tế và công bằng chính là chiếc khiên bảo vệ tuyệt vời nhất của con.</li>`;
+            }
+            if (selections[3].length > 0) {
+                responseHTML += `<li>✨ <strong>Phong cách & Giác quan:</strong> Con nhạy cảm với nghệ thuật, âm thanh, khéo léo và biết giữ bình tĩnh tốt. Gu thẩm mỹ và sự chỉn chu giúp con tỏa sáng theo một cách rất riêng biệt.</li>`;
+            }
+
+            responseHTML += `</ul>`;
+            responseHTML += `
+                <p style="margin-top: 15px; font-style: italic; color: #5F7466;">💝 Lời nhắn gửi chữa lành:</p>
+                <p>Con yêu quý, con không cần phải giỏi toàn diện ở mọi mặt mới được quyền tự tin. Có bạn giỏi thể thao, nhưng cũng có bạn tỏa sáng vì biết thầm lặng lắng nghe người khác; có bạn học giỏi toán, nhưng cũng có bạn rất tuyệt vời vì biết yêu thương cây cối, động vật. Hãy luôn tự hào về phiên bản độc nhất vô nhị này của con nhé!</p>
+                <div class="medal-box">
+                    <div class="medal">🏅 Nhà Tư Duy Sâu Sắc</div>
+                    <div class="medal">🏅 Trái Tim Ấm Áp</div>
+                    <div class="medal">🏅 Tâm Hồn Sáng Tạo</div>
+                </div>
+            `;
+            outBox.innerHTML = responseHTML;
+        }
+
+        function restartGame() {
+            pageIndex = 0;
+            selections = { 0: [], 1: [], 2: [], 3: [] };
+            document.getElementById('progress-container').style.display = 'flex';
+            document.getElementById('content-view').style.display = 'block';
+            document.getElementById('result-view').style.display = 'none';
+            renderCurrentPage();
+        }
+
+        renderCurrentPage();
+    </script>
+</body>
+</html>
